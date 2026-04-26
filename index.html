@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>支出配分管理 PoC</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <div class="brand">
+          <div class="brand-mark">¥</div>
+          <div>
+            <p class="brand-title">支出配分管理</p>
+            <p class="brand-subtitle">固定費を先に確保して、残りを賢く配分</p>
+          </div>
+        </div>
+
+        <nav class="sidebar-nav">
+          <a class="nav-item active" href="#simulation">入力・シミュレーション</a>
+          <a class="nav-item" href="#allocation">配分結果</a>
+          <a class="nav-item" href="#insights">グラフで確認</a>
+          <a class="nav-item" href="#history">履歴</a>
+        </nav>
+
+        <section class="sidebar-note">
+          <p class="note-title">使い方のポイント</p>
+          <p>
+            最初に絶対残したい支出と固定費を入力し、その残額の中で生活費の配分を確認します。
+          </p>
+        </section>
+
+        <div class="sidebar-illustration" aria-hidden="true">
+          <div class="hill hill-a"></div>
+          <div class="hill hill-b"></div>
+          <div class="tree tree-a"></div>
+          <div class="tree tree-b"></div>
+        </div>
+      </aside>
+
+      <main class="main-content">
+        <header class="hero">
+          <div>
+            <p class="eyebrow">Budget Allocation PoC</p>
+            <h1>入力・シミュレーション</h1>
+            <p class="hero-copy">
+              優先支出と固定費を先に確保し、残りの予算をカテゴリ別に再配分します。
+            </p>
+          </div>
+          <div class="header-controls">
+            <label class="month-picker">
+              <span>対象月</span>
+              <select id="targetMonth"></select>
+            </label>
+            <button id="saveSnapshotButton" class="ghost-button" type="button">
+              今月の結果を保存
+            </button>
+          </div>
+        </header>
+
+        <section class="content-grid" id="simulation">
+          <div class="input-column">
+            <section class="panel">
+              <div class="panel-header">
+                <span class="step-badge">1</span>
+                <div>
+                  <h2>月々の手取りを入力</h2>
+                  <p>生活費の配分元になる月間手取り額を設定します。</p>
+                </div>
+              </div>
+              <div class="income-row">
+                <label class="field">
+                  <span>月々の手取り</span>
+                  <div class="currency-input">
+                    <input id="incomeInput" type="number" min="0" step="1000" value="300000" />
+                    <span>円</span>
+                  </div>
+                </label>
+                <label class="field">
+                  <span>先取り貯金</span>
+                  <div class="currency-input">
+                    <input id="savingsInput" type="number" min="0" step="1000" value="30000" />
+                    <span>円</span>
+                  </div>
+                </label>
+              </div>
+            </section>
+
+            <section class="panel">
+              <div class="panel-header">
+                <span class="step-badge">2</span>
+                <div>
+                  <h2>絶対に維持したい支出</h2>
+                  <p>AIツールや継続必須のサブスクを優先支出として確保します。</p>
+                </div>
+              </div>
+              <div id="priorityList" class="item-list"></div>
+              <button id="addPriorityButton" class="link-button" type="button">+ 優先支出を追加</button>
+            </section>
+
+            <section class="panel">
+              <div class="panel-header">
+                <span class="step-badge">3</span>
+                <div>
+                  <h2>固定費</h2>
+                  <p>家賃、光熱費、通信費など毎月ほぼ固定で発生する費用です。</p>
+                </div>
+              </div>
+              <div id="fixedList" class="item-list"></div>
+              <button id="addFixedButton" class="link-button" type="button">+ 固定費を追加</button>
+            </section>
+
+            <section class="panel">
+              <div class="panel-header">
+                <span class="step-badge">4</span>
+                <div>
+                  <h2>生活費カテゴリの重みと上限</h2>
+                  <p>配分パターンを選び、カテゴリごとの優先度と上限額を調整します。</p>
+                </div>
+              </div>
+
+              <div class="preset-row">
+                <label class="field">
+                  <span>配分パターン</span>
+                  <select id="presetSelect"></select>
+                </label>
+              </div>
+
+              <div id="categoriesList" class="category-list"></div>
+            </section>
+          </div>
+
+          <div class="summary-column">
+            <section class="summary-card highlight">
+              <p class="summary-label">自由に使える金額</p>
+              <p id="discretionaryAmount" class="summary-value">0円</p>
+              <p id="allocationMessage" class="summary-help">優先支出と固定費を確保した後の残額です。</p>
+            </section>
+
+            <section class="summary-grid">
+              <article class="summary-card">
+                <p class="summary-label">優先支出</p>
+                <p id="priorityTotal" class="summary-subvalue">0円</p>
+              </article>
+              <article class="summary-card">
+                <p class="summary-label">固定費</p>
+                <p id="fixedTotal" class="summary-subvalue">0円</p>
+              </article>
+              <article class="summary-card">
+                <p class="summary-label">先取り貯金</p>
+                <p id="savingsTotal" class="summary-subvalue">0円</p>
+              </article>
+              <article class="summary-card">
+                <p class="summary-label">余裕率</p>
+                <p id="bufferRate" class="summary-subvalue">0%</p>
+              </article>
+            </section>
+
+            <section class="panel metrics-panel" id="insights">
+              <div class="panel-header compact">
+                <div>
+                  <h2>主要指数</h2>
+                  <p>手取りに対して、どの費用がどれだけ圧迫しているかを見ます。</p>
+                </div>
+              </div>
+              <div id="metricBars" class="metric-bars"></div>
+            </section>
+
+            <section class="panel" id="history">
+              <div class="panel-header compact">
+                <div>
+                  <h2>推移グラフ</h2>
+                  <p>保存した月次スナップショットから、余裕額と支出構成の変化を可視化します。</p>
+                </div>
+              </div>
+              <div class="chart-card">
+                <svg id="historyChart" viewBox="0 0 640 220" role="img" aria-label="月次推移グラフ"></svg>
+              </div>
+              <div id="historyLegend" class="chart-legend"></div>
+            </section>
+          </div>
+        </section>
+
+        <section class="panel table-panel" id="allocation">
+          <div class="panel-header compact">
+            <div>
+              <h2>支出の目安と上限比較</h2>
+              <p>推奨額、上限、重み、状態を並べて見ながら微調整できます。</p>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>支出区分</th>
+                  <th>推奨配分</th>
+                  <th>上限</th>
+                  <th>割合</th>
+                  <th>状態</th>
+                  <th>メモ</th>
+                </tr>
+              </thead>
+              <tbody id="allocationTableBody"></tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <template id="itemRowTemplate">
+      <div class="item-row">
+        <input class="item-name" type="text" />
+        <div class="currency-input small">
+          <input class="item-amount" type="number" min="0" step="100" />
+          <span>円</span>
+        </div>
+        <button class="remove-button" type="button" aria-label="項目を削除">×</button>
+      </div>
+    </template>
+
+    <template id="categoryRowTemplate">
+      <div class="category-row">
+        <div class="category-main">
+          <p class="category-name"></p>
+          <p class="category-note"></p>
+        </div>
+        <label class="field">
+          <span>重み</span>
+          <input class="category-weight" type="range" min="1" max="50" step="1" />
+        </label>
+        <div class="weight-value">0</div>
+        <label class="field">
+          <span>上限</span>
+          <div class="currency-input small">
+            <input class="category-limit" type="number" min="0" step="1000" />
+            <span>円</span>
+          </div>
+        </label>
+      </div>
+    </template>
+
+    <script src="./script.js"></script>
+  </body>
+</html>
